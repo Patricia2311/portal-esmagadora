@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão da Esmagadora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: board report — calm, factual, the conclusion stated before the chart
+   IDEA: the monthly management report a plant director brings to the board, printed on good paper
+   PICTURE: one clean column chart per topic, values printed inside each bar, one sentence that says what it means
+   COLOUR and TYPE: white paper, ink navy, a four-step steel-blue scale for supervisors, red only for "out of target"; IBM Plex Sans / Condensed
+   LAYOUT: thin masthead, filter bar, KPI strip, then one band per topic: finding + chart left, short ledger right */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#0e1217);--paper:light-dark(#ffffff,#161b22);--ink:light-dark(#14212e,#e6ebf0);--mut:light-dark(#5f6f7e,#97a6b4);
+--line:light-dark(#e3e8ed,#27313b);--navy:#14324f;--acc:light-dark(#1f5f8b,#6fb0dc);
+--ok:light-dark(#1e7a46,#5cc28a);--okbg:light-dark(#e7f4ec,#14301f);--bad:light-dark(#b42318,#ff8a7a);--badbg:light-dark(#fdebea,#3a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.cond{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif}
+header.mast{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 20px}
+.mrow{max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.mast h1{margin:0;font:700 clamp(26px,3.2vw,38px)/1.05 "IBM Plex Sans Condensed",sans-serif;letter-spacing:.005em}
+.mast .sub{margin:6px 0 0;color:#b9c8d6;font-size:14px}
+.src{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#d4dee8}
+.dot{width:9px;height:9px;border-radius:50%;background:#8aa0b3}.dot.live{background:#4ade80}
+.btn{font:600 14px "IBM Plex Sans",sans-serif;border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer;border:1px solid #ffffff40;background:transparent;color:#fff}
+.btn:hover{background:#ffffff14}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.ghost{border-color:var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid #6fb0dc;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.brow{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 14px "IBM Plex Sans",sans-serif;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 13px;min-height:38px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}
+.lbl{font-size:12px;color:var(--mut);margin-right:-10px}
+nav.toc{display:flex;gap:16px;overflow-x:auto;font-size:13.5px;margin-left:auto}
+nav.toc a{color:var(--mut);text-decoration:none;white-space:nowrap;flex:none}nav.toc a:hover{color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.period{font-size:13px;color:var(--mut);margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));background:var(--paper);border:1px solid var(--line);border-radius:10px;margin-bottom:26px}
+.kpi{padding:16px 18px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi .l{font-size:12.5px;color:var(--mut)}
+.kpi .n{font:700 clamp(26px,2.6vw,34px)/1.1 "IBM Plex Sans Condensed",sans-serif;margin:6px 0 4px;white-space:nowrap}
+.kpi .s{font-size:12.5px;color:var(--mut)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
+section.t{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin-bottom:22px;scroll-margin-top:70px}
+.th{padding:18px 22px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.th .k{font-size:12.5px;color:var(--acc);font-weight:600;margin:0}
+.th h2{margin:2px 0 0;font:700 clamp(20px,2.2vw,26px)/1.2 "IBM Plex Sans Condensed",sans-serif;max-width:60ch;text-wrap:balance}
+.tb{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;padding:14px 22px 20px}
+.tb.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){.tb{grid-template-columns:minmax(0,1fr)}nav.toc{display:none}}
+.fig{position:relative;height:320px}.fig.sm{height:240px}
+.cap{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+h3{font:600 15px "IBM Plex Sans",sans-serif;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;font-size:12px;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink)}
+td{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:700;border-bottom:0;border-top:1px solid var(--ink)}
+td.ok{color:var(--ok);font-weight:600}td.bad{color:var(--bad);font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+select{font:16px "IBM Plex Sans",sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);min-height:40px;max-width:100%}
+.empty{display:grid;place-items:center;height:100%;color:var(--mut);font-size:14px;text-align:center}
+details.cfg{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin-top:8px}
+details.cfg summary{font-weight:600;cursor:pointer}
+.cfgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}
+label.f{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+input[type=text],input[type=url],input[type=number]{font:16px "IBM Plex Sans",sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);min-height:40px}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--mut);margin-top:10px}.drop.on{border-color:var(--acc)}
+#msg{font-size:13px;margin-top:6px}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+footer{color:var(--mut);font-size:12.5px;text-align:center;padding:16px}
+@media print{.bar,details.cfg,.btn{display:none}body{background:#fff}section.t{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="mrow">
+  <div><h1>Gestão da Produção — Esmagadora</h1><p class="sub">Relatório gerencial por supervisor · produção, vapor, paradas, qualidade e segurança</p></div>
+  <div class="src"><span class="dot" id="dot"></span><span id="src">Carregando…</span>
+    <button class="btn" id="bRefresh" type="button">Atualizar</button>
+    <label class="btn" for="file" style="display:inline-flex;align-items:center">Abrir planilha</label><input type="file" id="file" accept=".xlsx,.xlsm" hidden></div>
+</div></header>
+
+<div class="bar"><div class="brow" id="filters">
+  <span class="lbl">Período</span><div class="seg" id="fMonth"></div>
+  <span class="lbl">Supervisor</span><div class="seg" id="fSup"></div>
+  <nav class="toc"><a href="#prod">Produção</a><a href="#vap">Vapor</a><a href="#par">Paradas</a><a href="#qual">Qualidade</a><a href="#seg">Segurança</a><a href="#acp">Ações</a></nav>
+</div></div>
+
+<main>
+  <p class="period" id="period"></p>
+  <div class="kpis" id="kpis"></div>
+
+  <section class="t" id="prod">
+    <div class="th"><div><p class="k">Produção de soja</p><h2 id="hProd"></h2></div></div>
+    <div class="tb"><div><div class="fig"><canvas id="cProd"></canvas></div><p class="cap">Toneladas no período, por supervisor.</p></div>
+      <div><h3 id="hProdEv"></h3><div class="fig sm"><canvas id="cProdEv"></canvas></div></div></div>
+  </section>
+
+  <section class="t" id="vap">
+    <div class="th"><div><p class="k">Consumo de vapor</p><h2 id="hVap"></h2></div><select id="sVap" aria-label="Indicador de vapor"></select></div>
+    <div class="tb"><div><div class="fig"><canvas id="cVap"></canvas></div><p class="cap">Média do período por supervisor. Linha vermelha tracejada = meta. Barra vermelha = fora da meta.</p></div><div class="scroll" id="tVap"></div></div>
+  </section>
+
+  <section class="t" id="par">
+    <div class="th"><div><p class="k">Paradas</p><h2 id="hPar"></h2></div></div>
+    <div class="tb"><div><div class="fig"><canvas id="cPar"></canvas></div><p class="cap">Horas paradas no período, por supervisor.</p></div>
+      <div><h3>Principais causas (ocorrências)</h3><div class="fig sm"><canvas id="cCau"></canvas></div><p class="cap">Causas marcadas com X na aba PARADAS POR TURNO. Uma parada pode ter mais de uma causa.</p></div></div>
+  </section>
+
+  <section class="t" id="qual">
+    <div class="th"><div><p class="k">Qualidade — eixos de performance</p><h2 id="hQual"></h2></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="qTabs"></div><select id="sQual" aria-label="Indicador de qualidade"></select></div></div>
+    <div class="tb"><div><div class="fig"><canvas id="cQual"></canvas></div><p class="cap">Média do período. Linha tracejada = meta. Barra vermelha = fora da meta.</p></div><div class="scroll" id="tQual"></div></div>
+  </section>
+
+  <section class="t" id="seg">
+    <div class="th"><div><p class="k">Rotina de segurança</p><h2 id="hSeg"></h2></div></div>
+    <div class="tb"><div><div class="fig"><canvas id="cSeg"></canvas></div><p class="cap">Quantidade no período: observações de trabalho, auditorias comportamentais e pendências dos checks.</p></div><div class="scroll" id="tSeg"></div></div>
+  </section>
+
+  <section class="t" id="acp">
+    <div class="th"><div><p class="k">Ações Interact, OCR e Comuniques</p><h2 id="hAcp"></h2></div></div>
+    <div class="tb"><div><div class="fig"><canvas id="cAco"></canvas></div><p class="cap">Ações Interact por supervisor — posição atual (a aba não tem data).</p></div>
+      <div><h3>Comuniques — evolução</h3><div class="fig sm"><canvas id="cCom"></canvas></div><p class="cap" id="capCom"></p></div></div>
+  </section>
+
+  <details class="cfg" id="cfg">
+    <summary>Conexão automática com a planilha no SharePoint</summary>
+    <p>Com a conexão ativa, o portal relê a planilha a cada poucos minutos. Cada pessoa entra com a própria conta Microsoft 365 da empresa.</p>
+    <div class="cfgg">
+      <label class="f">ID do aplicativo (Client ID)<input type="text" id="cId"></label>
+      <label class="f">ID do diretório (Tenant ID)<input type="text" id="cTen"></label>
+      <label class="f">Link de compartilhamento da planilha<input type="url" id="cUrl"></label>
+      <label class="f">Reler a cada (minutos)<input type="number" id="cMin" min="1" max="60" value="2"></label>
+    </div>
+    <button class="btn pri" id="bConnect" type="button">Conectar ao SharePoint</button>
+    <button class="btn ghost" id="bLogout" type="button">Sair</button>
+    <div id="msg"></div>
+    <div class="drop" id="drop">Ou arraste aqui a planilha .xlsx</div>
+  </details>
+  <footer>Gestão da Produção — Esmagadora · dados das abas da planilha PAINEL GERENCIAL · supervisores Fernando, Clesio, Cristiano e Adriano</footer>
+</main>
+
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script>
+{
+const CONFIG = { clientId: '', tenantId: '', sharingUrl: '', refreshMinutes: 2, snapshot: 'painel.xlsx' };
+const SUP = ['Fernando','Clesio','Cristiano','Adriano'];
+const SC = {Fernando:'#16324f',Clesio:'#2c6a91',Cristiano:'#5b9dc4',Adriano:'#a9c3d6'};
+const LET = {A:'Fernando',B:'Clesio',C:'Cristiano',D:'Adriano'};
+const MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const MESL = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const nf = (v,d=0)=> v==null||isNaN(v)?'–':new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const pf = v=> v==null||isNaN(v)?'–':nf(v*100,0)+'%';
+const esc = s=> String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s=> String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+const clean = s=> String(s??'').replace(/\s+/g,' ').trim();
+const $ = id=> document.getElementById(id);
+const toDate = v=> typeof v==='number'&&v>20000 ? new Date(Math.round((v-25569)*864e5)) : (v instanceof Date? v : null);
+const key = d=> d.toISOString().slice(0,10);
+const supOf = v=>{ const n=norm(v); if(!n) return null; if(LET[n]) return LET[n]; const f=SUP.find(s=>norm(s)===n); return f||n.charAt(0)+n.slice(1).toLowerCase(); };
+const num = v=> typeof v==='number'?v:(v==null||v===''?null:(isNaN(+String(v).replace(',','.'))?null:+String(v).replace(',','.')));
+const avg = a=>{ const b=a.filter(x=>x!=null&&!isNaN(x)); return b.length?b.reduce((s,x)=>s+x,0)/b.length:null; };
+const sum = a=> a.reduce((s,x)=>s+(x||0),0);
+let D=null, st={m:'all',sup:'all',qa:'ext',qi:0,vi:3}, charts={}, timer=null, lastMod=null;
+
+/* ---------------- parse workbook ---------------- */
+function sheet(wb,name){ const k=wb.SheetNames.find(n=>norm(n)===norm(name))||wb.SheetNames.find(n=>norm(n).includes(norm(name))); return k?XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,raw:true,defval:null}):[]; }
+function parse(wb){
+  const metas={};
+  sheet(wb,'METAS').slice(1).forEach(r=>{ if(r[1]) metas[norm(r[1])]={tipo:r[2],meta:num(r[3]),un:r[4]||''}; });
+  const out={metas};
+  out.prod=sheet(wb,'PRODUÇÃO').slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),v:num(r[3])})).filter(x=>x.d&&x.v!=null);
+  const vr=sheet(wb,'CONSUMO DE VAPOR');
+  out.vapCols=['Vapor Preparação','Vapor Extração','Vapor Total','Consumo de vapor/soja'];
+  const vdef=[88000,208000,null,310];
+  out.vapMeta=out.vapCols.map((c,i)=> metas[norm(c)]||(vdef[i]!=null?{tipo:'Máx',meta:vdef[i],un:i==2?'kg':'kg/ton'}:null));
+  out.vap=vr.slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),v:[num(r[3]),num(r[4]),num(r[5]),num(r[6])]})).filter(x=>x.d&&x.v.some(y=>y!=null));
+  const pr=sheet(wb,'PARADAS POR TURNO');
+  const hr=pr.findIndex(r=>r&&r.some(c=>/^\s*1\.1/.test(String(c??''))));
+  const c0=4; out.causes=[]; if(hr>=0){ for(let c=c0;c<pr[hr].length;c++){ if(pr[hr][c]) out.causes.push({c,name:clean(pr[hr][c])}); } }
+  out.par=pr.slice(hr>=0?hr+1:3).map(r=>{ let h=r[3]; h= typeof h==='number'? h*24 : (h instanceof Date? (h-new Date(Date.UTC(1899,11,30)))/36e5 : null);
+    return {d:toDate(r[0]),s:supOf(r[2]),h,cs:out.causes.filter(c=>String(r[c.c]??'').trim()!=='').map(c=>c.name)}; }).filter(x=>x.d);
+  const axis=(nm)=>{ const rs=sheet(wb,nm); if(!rs.length) return {cols:[],rows:[]}; const cols=[]; for(let c=3;c<rs[0].length;c++){ if(rs[0][c]) cols.push({c,name:clean(rs[0][c])}); }
+    cols.forEach(c=> c.meta=metas[norm(c.name)]||null);
+    return {cols, rows:rs.slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),v:cols.map(c=>num(r[c.c]))})).filter(x=>x.d&&x.v.some(y=>y!=null))}; };
+  out.ext=axis('EIXO PERFORMANCE EXTRAÇÃO'); out.prep=axis('EIXO PERFORMANCE PREPARAÇÃO');
+  out.obs=sheet(wb,'OBSERVACAO DE TRABALHO').slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),i:norm(r[4])==='SIM',c:num(r[6])})).filter(x=>x.d);
+  out.comp=sheet(wb,'AUDITORIA COMPORT').slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),i:norm(r[3])==='SIM'})).filter(x=>x.d);
+  out.dds=sheet(wb,'DDS').slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[2]),e:num(r[3]),p:num(r[4])})).filter(x=>x.d&&x.e!=null);
+  out.chk=sheet(wb,'AUDITORIA CHECKS DIARIO').slice(1).map(r=>({d:toDate(r[0]),s:supOf(r[1]),t:clean(r[3])||'(sem descrição)'})).filter(x=>x.d);
+  out.ocr=sheet(wb,'OCR').slice(1).map(r=>({st:norm(r[1]),s:supOf(r[3]),f:String(r[5]??'').trim()!==''})).filter(x=>x.st);
+  out.aco=sheet(wb,'AÇÃO INTERACT').slice(1).map(r=>({st:norm(r[1]),s:supOf(r[3]),f:String(r[5]??'').trim()!==''})).filter(x=>x.st);
+  out.com=sheet(wb,'COMUNIQUE').slice(1).map(r=>({d:toDate(r[0]),t:num(r[1]),n:num(r[2]),a:num(r[3]),f:num(r[4])})).filter(x=>x.d&&x.t!=null).sort((a,b)=>a.d-b.d);
+  return out;
+}
+
+
+
+/* ---------- filters ---------- */
+const inP = x=> x.d && (st.m==='all' || (x.d.getUTCFullYear()*12+x.d.getUTCMonth())===st.m);
+const inS = x=> st.sup==='all' || x.s===st.sup;
+const sel = a=> a.filter(x=>inP(x)&&inS(x));
+const sups = ()=> st.sup==='all'?SUP:[st.sup];
+const grp = d=> st.m==='all' ? d.getUTCFullYear()*12+d.getUTCMonth() : key(d);
+const glab = g=> typeof g==='number' ? MES[g%12]+'/'+String(Math.floor(g/12)).slice(2) : g.slice(8,10)+'/'+g.slice(5,7);
+const isOk=(v,m)=> !m||m.meta==null||v==null ? null : (m.tipo==='Mín'? v>=m.meta : m.tipo==='Igual'? v===m.meta : v<=m.meta);
+const mtxt=m=> !m||m.meta==null?'sem meta':(m.tipo==='Mín'?'≥ ':m.tipo==='Igual'?'= ':'≤ ')+(m.un==='% (fração)'?nf(m.meta*100,0)+'%':nf(m.meta,m.meta%1?2:0)+(m.un?' '+m.un:''));
+const cls=(v,m)=>{ const o=isOk(v,m); return o==null?'':o?' class="ok"':' class="bad"'; };
+const supCell=s=> `<span class="sw" style="background:${SC[s]||'#999'}"></span>${esc(s)}`;
+const perTxt=()=> st.m==='all'?'no ano':'em '+MESL[st.m%12];
+
+function buildFilters(){
+  const ms=new Set(); ['prod','vap','par','obs','dds','comp','chk','com'].forEach(k=>D[k].forEach(x=>ms.add(x.d.getUTCFullYear()*12+x.d.getUTCMonth())));
+  D.ext.rows.concat(D.prep.rows).forEach(x=>ms.add(x.d.getUTCFullYear()*12+x.d.getUTCMonth()));
+  const list=[...ms].sort((a,b)=>a-b); if(st.m!=='all'&&!list.includes(st.m)) st.m='all';
+  $('fMonth').innerHTML=`<button data-m="all" aria-pressed="${st.m==='all'}">Ano</button>`+list.map(m=>`<button data-m="${m}" aria-pressed="${st.m===m}">${MES[m%12]}</button>`).join('');
+  $('fSup').innerHTML=`<button data-s="all" aria-pressed="${st.sup==='all'}">Todos</button>`+SUP.map(s=>`<button data-s="${s}" aria-pressed="${st.sup===s}">${s}</button>`).join('');
+}
+$('filters').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!b.dataset) return;
+  if(b.dataset.m) st.m=b.dataset.m==='all'?'all':+b.dataset.m; else if(b.dataset.s) st.sup=b.dataset.s; else return; buildFilters(); render(); });
+
+/* ---------- charts ---------- */
+const dark=()=>{ const t=document.documentElement.dataset.theme; return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches; };
+const TH=()=> dark()?{ink:'#e6ebf0',mut:'#97a6b4',grid:'#27313b',bad:'#ff8a7a',meta:'#ff8a7a'}:{ink:'#14212e',mut:'#5f6f7e',grid:'#e9edf1',bad:'#b42318',meta:'#b42318'};
+const lum=h=>{ const n=parseInt(h.slice(1),16); return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255)); };
+Chart.register(ChartDataLabels);
+function empty(id,txt){ if(charts[id]){charts[id].destroy();delete charts[id];} const c=$(id); c.style.display='none'; let e=c.parentNode.querySelector('.empty'); if(!e){ e=document.createElement('div'); e.className='empty'; c.parentNode.appendChild(e);} e.textContent=txt; }
+function chart(id,cfg,dec=0,unit=''){
+  const c=$(id); c.style.display=''; const e=c.parentNode.querySelector('.empty'); if(e) e.remove();
+  if(charts[id]) charts[id].destroy(); const t=TH();
+  Chart.defaults.font.family='"IBM Plex Sans", sans-serif'; Chart.defaults.color=t.mut;
+  const o={responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:22}},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>`${x.dataset.label||x.label}: ${nf(x.parsed.y,dec)}${unit}`}},
+      datalabels:{display:x=>{ const v=x.dataset.data[x.dataIndex]; return x.dataset.type!=='line'&&v!=null&&v!==0; },
+        anchor:'end',align:'start',offset:6,clamp:true,font:{weight:'600',size:12,family:'"IBM Plex Sans Condensed", sans-serif'},
+        color:x=>{ const bg=Array.isArray(x.dataset.backgroundColor)?x.dataset.backgroundColor[x.dataIndex]:x.dataset.backgroundColor; return lum(bg)>160?'#14212e':'#ffffff'; },
+        formatter:v=>nf(v,dec)}},
+    scales:{x:{grid:{display:false},border:{color:t.grid},ticks:{color:t.ink,font:{size:13,weight:'500'}}},
+      y:{beginAtZero:true,grid:{color:t.grid},border:{display:false},ticks:{maxTicksLimit:5,callback:v=>nf(v,dec&&v%1?dec:0)}}}};
+  cfg.options=deep(o,cfg.options||{}); charts[id]=new Chart(c,cfg); }
+function deep(a,b){ for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&typeof a[k]==='object') deep(a[k],b[k]); else a[k]=b[k]; } return a; }
+const metaLine=(n,v)=> v==null?[]:[{type:'line',label:'Meta',data:Array(n).fill(v),borderColor:TH().meta,borderDash:[6,5],borderWidth:2,pointRadius:0,datalabels:{display:false}}];
+const bars=(vals,meta,label)=>({label,data:vals,backgroundColor:sups().map((s,i)=>isOk(vals[i],meta)===false?TH().bad:SC[s]),borderRadius:4,maxBarThickness:90,categoryPercentage:.7});
+
+/* ---------- render ---------- */
+function render(){
+  if(!D) return;
+  const P=sel(D.prod), V=sel(D.vap), PA=sel(D.par).filter(x=>x.h>0||x.cs.length), O=sel(D.obs), C=sel(D.comp), DD=sel(D.dds), K=sel(D.chk);
+  $('period').textContent=(st.m==='all'?'Período: ano todo':'Período: '+MESL[st.m%12]+' de '+Math.floor(st.m/12))+' · '+(st.sup==='all'?'todos os supervisores':'supervisor '+st.sup);
+  const L=sups();
+  // KPIs
+  const pt=sum(P.map(x=>x.v)), vk=avg(V.map(x=>x.v[3])), vm=D.vapMeta[3], ph=sum(PA.map(x=>x.h)), pn=PA.filter(x=>x.h>0).length;
+  const ddsP=sum(DD.map(x=>x.p))/(sum(DD.map(x=>x.e))||NaN), dm=D.metas[norm('DDS % PRESENÇA')];
+  const lastC=D.com.filter(inP).pop(); const ocrF=D.ocr.filter(inS).filter(x=>x.f).length, acoF=D.aco.filter(inS).filter(x=>x.f).length;
+  const pill=(o,t)=> o==null?'':`<span class="pill ${o?'ok':'bad'}">${o?'dentro da meta':'fora da meta'}</span>`;
+  const kp=[['Produção de soja',nf(pt)+' t',`${P.length} turnos · ${nf(P.length?pt/P.length:null)} t/turno`],
+    ['Vapor / soja',vk==null?'–':nf(vk,1)+' kg/t',vk==null?'sem lançamento':pill(isOk(vk,vm))],
+    ['Horas paradas',nf(ph,1)+' h',`${pn} paradas`],
+    ['Presença nos DDS',pf(ddsP),DD.length?pill(isOk(ddsP,dm)):'sem lançamento'],
+    ['Observações de trabalho',nf(O.length),`${pf(O.length?O.filter(x=>x.i).length/O.length:null)} no Interact`],
+    ['Comuniques abertos',lastC?nf(lastC.n):'–',lastC?`${nf(lastC.a)} atrasados`:'sem lançamento'],
+    ['Ações fora do prazo',nf(ocrF+acoF),`${acoF} ações · ${ocrF} OCR`]];
+  $('kpis').innerHTML=kp.map(k=>`<div class="kpi"><div class="l">${esc(k[0])}</div><div class="n">${esc(k[1])}</div><div class="s">${k[2]}</div></div>`).join('');
+
+  // Produção
+  const pv=L.map(s=>sum(P.filter(x=>x.s===s).map(x=>x.v)));
+  if(P.length){ const top=L[pv.indexOf(Math.max(...pv))];
+    $('hProd').textContent=L.length>1?`${nf(pt)} t ${perTxt()}; ${top} lidera com ${pf(Math.max(...pv)/pt)} do total`:`${top}: ${nf(pt)} t ${perTxt()}, média de ${nf(pt/P.length)} t por turno`;
+    chart('cProd',{type:'bar',data:{labels:L,datasets:[bars(pv,null,'Produção (t)')]}},0,' t');
+    const G=[...new Set(P.map(x=>grp(x.d)))].sort(); $('hProdEv').textContent=st.m==='all'?'Total por mês':'Total por dia';
+    chart('cProdEv',{type:'bar',data:{labels:G.map(glab),datasets:[{label:'Produção (t)',data:G.map(g=>sum(P.filter(x=>grp(x.d)===g).map(x=>x.v))),backgroundColor:'#5b9dc4',borderRadius:3,maxBarThickness:60}]},
+      options:{plugins:{datalabels:{display:G.length<=12,font:{size:11}}},scales:{x:{ticks:{font:{size:11},autoSkip:true,maxRotation:0}}}}},0,' t');
+  } else { $('hProd').textContent='Sem produção lançada '+perTxt(); $('hProdEv').textContent=''; empty('cProd','Sem dados no período'); empty('cProdEv',''); }
+
+  // Vapor
+  $('sVap').innerHTML=D.vapCols.map((c,i)=>`<option value="${i}"${i===st.vi?' selected':''}>${esc(c)}</option>`).join('');
+  const vi=st.vi, vme=D.vapMeta[vi], vv=L.map(s=>avg(V.filter(x=>x.s===s).map(x=>x.v[vi]))), dv=vi===3?1:0, un=vi===3?' kg/t':' kg';
+  if(V.length){ const g=avg(V.map(x=>x.v[vi])); const out=L.filter((s,i)=>isOk(vv[i],vme)===false);
+    $('hVap').textContent=`${D.vapCols[vi]}: média de ${nf(g,dv)}${un} ${perTxt()}`+(vme&&vme.meta!=null?(out.length?` — fora da meta: ${out.join(', ')}`:' — todos dentro da meta'):'');
+    chart('cVap',{type:'bar',data:{labels:L,datasets:[bars(vv,vme,D.vapCols[vi])].concat(metaLine(L.length,vme&&vme.meta))}},dv,un);
+  } else { $('hVap').textContent='Sem consumo de vapor lançado '+perTxt(); empty('cVap','Sem dados no período'); }
+  $('tVap').innerHTML=V.length?`<table><thead><tr><th>Média</th>${D.vapCols.map(c=>`<th>${esc(c.replace('Consumo de vapor/soja','kg/t soja').replace('Vapor ',''))}</th>`).join('')}</tr></thead><tbody>`+
+    L.concat(['Geral']).map(s=>{ const a=s==='Geral'?V:V.filter(x=>x.s===s); return `<tr${s==='Geral'?' class="tot"':''}><td>${s==='Geral'?'Geral':supCell(s)}</td>`+
+      D.vapCols.map((c,i)=>{ const v=avg(a.map(x=>x.v[i])); return `<td${cls(v,D.vapMeta[i])}>${nf(v,i==3?1:0)}</td>`; }).join('')+'</tr>'; }).join('')+
+    `<tr><td>Meta</td>${D.vapMeta.map(m=>`<td>${esc(mtxt(m))}</td>`).join('')}</tr></tbody></table>`:'';
+
+  // Paradas
+  const hv=L.map(s=>sum(PA.filter(x=>x.s===s).map(x=>x.h)));
+  if(PA.length){ const top=L[hv.indexOf(Math.max(...hv))];
+    $('hPar').textContent=`${nf(ph,1)} h paradas ${perTxt()} em ${pn} paradas`+(L.length>1?`; maior tempo: ${top} (${pf(Math.max(...hv)/ph)})`:'');
+    chart('cPar',{type:'bar',data:{labels:L,datasets:[bars(hv,null,'Horas paradas')]}},1,' h');
+    const cs=D.causes.map(c=>({n:c.name,t:PA.filter(x=>x.cs.includes(c.name)).length})).filter(c=>c.t>0).sort((a,b)=>b.t-a.t).slice(0,6);
+    const short=n=>{ const w=n.replace(/\s*\/\s*/g,'/').split(' '); const lines=[]; let cur=''; w.forEach(p=>{ if((cur+' '+p).trim().length>14){ if(cur) lines.push(cur); cur=p; } else cur=(cur+' '+p).trim(); }); if(cur) lines.push(cur); return lines.slice(0,3); };
+    chart('cCau',{type:'bar',data:{labels:cs.map(c=>short(c.n)),datasets:[{label:'Ocorrências',data:cs.map(c=>c.t),backgroundColor:'#2c6a91',borderRadius:3,maxBarThickness:60}]},
+      options:{scales:{x:{ticks:{font:{size:10.5},autoSkip:false,maxRotation:0}}}}},0,'');
+  } else { $('hPar').textContent='Sem paradas lançadas '+perTxt(); empty('cPar','Sem dados no período'); empty('cCau',''); }
+
+  // Qualidade
+  const ax=st.qa==='ext'?D.ext:D.prep; const Q=sel(ax.rows);
+  $('qTabs').innerHTML=[['ext','Extração'],['prep','Preparação']].map(t=>`<button data-q="${t[0]}" aria-pressed="${st.qa===t[0]}">${t[1]}</button>`).join('');
+  if(st.qi>=ax.cols.length) st.qi=0; const qc=ax.cols[st.qi];
+  $('sQual').innerHTML=ax.cols.map((c,i)=>`<option value="${i}"${i===st.qi?' selected':''}>${esc(c.name)}</option>`).join('');
+  const qv=L.map(s=>avg(Q.filter(x=>x.s===s).map(x=>x.v[st.qi])));
+  const nOut=ax.cols.filter((c,i)=>isOk(avg(Q.map(x=>x.v[i])),c.meta)===false);
+  if(Q.length&&qv.some(v=>v!=null)){
+    $('hQual').textContent=`${qc.name}: ${nf(avg(Q.map(x=>x.v[st.qi])),2)} (meta ${mtxt(qc.meta)})`+(nOut.length?` · ${nOut.length} indicador(es) fora da meta no geral`:' · todos os indicadores dentro da meta');
+    chart('cQual',{type:'bar',data:{labels:L,datasets:[bars(qv,qc.meta,qc.name)].concat(metaLine(L.length,qc.meta&&qc.meta.meta))}},2,'');
+  } else { $('hQual').textContent='Sem análises lançadas '+perTxt(); empty('cQual','Sem dados no período'); }
+  $('tQual').innerHTML=Q.length?`<table><thead><tr><th>Indicador</th>${L.map(s=>`<th>${s}</th>`).join('')}<th>Meta</th></tr></thead><tbody>`+
+    ax.cols.map((c,i)=>`<tr><td style="white-space:normal;min-width:150px">${esc(c.name)}</td>`+L.map(s=>{ const v=avg(Q.filter(x=>x.s===s).map(x=>x.v[i])); return `<td${cls(v,c.meta)}>${nf(v,2)}</td>`; }).join('')+`<td>${esc(mtxt(c.meta))}</td></tr>`).join('')+'</tbody></table>':'';
+
+  // Segurança
+  const series=[['Obs. de trabalho',L.map(s=>O.filter(x=>x.s===s).length),'#16324f'],['Aud. comportamental',L.map(s=>C.filter(x=>x.s===s).length),'#5b9dc4'],['Pendências checks',L.map(s=>K.filter(x=>x.s===s).length),'#c9d5df']];
+  const om=D.metas[norm('OBSERVAÇÃO DE TRABALHO')];
+  $('hSeg').textContent=`${O.length} observações, ${C.length} auditorias e ${K.length} pendências nos checks ${perTxt()}; presença nos DDS de ${pf(ddsP)}`;
+  if(O.length+C.length+K.length) chart('cSeg',{type:'bar',data:{labels:L,datasets:series.map(z=>({label:z[0],data:z[1],backgroundColor:z[2],borderRadius:3,maxBarThickness:46,categoryPercentage:.75}))},
+    options:{plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,color:TH().ink}}}}},0,'');
+  else empty('cSeg','Sem dados no período');
+  $('tSeg').innerHTML=`<table><thead><tr><th>Supervisor</th><th>% Interact (obs.)</th><th>% conforme</th><th>DDS</th><th>% presença</th></tr></thead><tbody>`+
+    L.map(s=>{ const o=O.filter(x=>x.s===s), d=DD.filter(x=>x.s===s), p=sum(d.map(x=>x.p))/(sum(d.map(x=>x.e))||NaN);
+      return `<tr><td>${supCell(s)}</td><td>${pf(o.length?o.filter(x=>x.i).length/o.length:null)}</td><td>${pf(avg(o.map(x=>x.c)))}</td><td>${d.length}</td><td${cls(p,dm)}>${pf(p)}</td></tr>`; }).join('')+
+    `</tbody></table><p class="cap">Meta de observação de trabalho: ${esc(mtxt(om))} por supervisor no mês.</p>`;
+
+  // Ações / Comunique
+  const A=D.aco.filter(inS);
+  const at=L.map(s=>A.filter(x=>x.s===s).length), af=L.map(s=>A.filter(x=>x.s===s&&x.f).length), ac=L.map(s=>A.filter(x=>x.s===s&&x.st.includes('CONCLU')).length);
+  $('hAcp').textContent=`${sum(af)} de ${sum(at)} ações Interact fora do prazo (${pf(sum(at)?sum(af)/sum(at):null)}); ${ocrF} OCR fora do prazo`;
+  chart('cAco',{type:'bar',data:{labels:L,datasets:[{label:'Total de ações',data:at,backgroundColor:'#c9d5df',borderRadius:3,maxBarThickness:46},{label:'Concluídas',data:ac,backgroundColor:'#2c6a91',borderRadius:3,maxBarThickness:46},{label:'Fora do prazo',data:af,backgroundColor:TH().bad,borderRadius:3,maxBarThickness:46}]},
+    options:{plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,color:TH().ink}}}}},0,'');
+  const CM=D.com.filter(inP);
+  if(CM.length){ chart('cCom',{type:'line',data:{labels:CM.map(x=>glab(key(x.d))),datasets:[{label:'Não solucionados',data:CM.map(x=>x.n),borderColor:'#2c6a91',backgroundColor:'#2c6a91',pointRadius:2},{label:'Atrasados',data:CM.map(x=>x.a),borderColor:TH().bad,backgroundColor:TH().bad,pointRadius:2}]},
+      options:{plugins:{datalabels:{display:false},legend:{display:true,position:'bottom',labels:{boxWidth:12,color:TH().ink}}}}},0,'');
+    const l=CM[CM.length-1]; $('capCom').textContent=`Posição em ${glab(key(l.d))}: ${nf(l.t)} comuniques, ${nf(l.n)} não solucionados, ${nf(l.a)} atrasados, ${nf(l.f)} fechados. Não é separado por supervisor.`; }
+  else { empty('cCom','Sem comuniques no período'); $('capCom').textContent=''; }
+}
+$('sVap').addEventListener('change',e=>{st.vi=+e.target.value;render();});
+$('sQual').addEventListener('change',e=>{st.qi=+e.target.value;render();});
+$('qTabs').addEventListener('click',e=>{const b=e.target.closest('[data-q]'); if(b){st.qa=b.dataset.q;st.qi=0;render();}});
+new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- sources ---------- */
+function setSrc(txt,live){ $('src').textContent=txt; $('dot').className='dot'+(live?' live':''); }
+function load(buf,label,live){ try{ const wb=XLSX.read(buf,{type:'array',cellDates:false}); D=parse(wb); buildFilters(); render();
+    setSrc(label+' · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),live); }
+  catch(err){ setSrc('Não foi possível ler a planilha: '+err.message,false); } }
+async function loadSnapshot(){ try{ let buf; if(window.SNAP_B64){ const bin=atob(window.SNAP_B64); buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i); }
+    else { const r=await fetch(CONFIG.snapshot,{cache:'no-store'}); if(!r.ok) throw 0; buf=await r.arrayBuffer(); } load(buf,'Dados da planilha de '+(window.SNAP_DATE||'exemplo'),false); }
+  catch(e){ setSrc('Clique em “Abrir planilha” para carregar os dados',false); } }
+$('file').addEventListener('change',async e=>{ const f=e.target.files[0]; if(f){ stopLive(); load(await f.arrayBuffer(),'Arquivo: '+f.name,false);} });
+const drop=$('drop');
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on');}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('on')));
+drop.addEventListener('drop',async e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f){ stopLive(); load(await f.arrayBuffer(),'Arquivo: '+f.name,false);} });
+
+/* SharePoint via Microsoft Graph (MSAL) */
+let msal=null, cfg={};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+['cId','cTen','cUrl','cMin'].forEach((id,i)=>{ const v=LS.get('portal.'+id)||[CONFIG.clientId,CONFIG.tenantId,CONFIG.sharingUrl,CONFIG.refreshMinutes][i]; if(v) $(id).value=v; });
+function msg(t,bad){ $('msg').textContent=t; $('msg').style.color=bad?'var(--bad)':'var(--mut)'; }
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('não carregou '+src)); document.head.appendChild(s); }); }
+const shareId=u=>'u!'+btoa(unescape(encodeURIComponent(u))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+async function token(){ const scopes=['Files.Read.All','Sites.Read.All']; let acc=msal.getAllAccounts()[0];
+  if(!acc){ const r=await msal.loginPopup({scopes}); acc=r.account; }
+  try{ return (await msal.acquireTokenSilent({scopes,account:acc})).accessToken; } catch(e){ return (await msal.acquireTokenPopup({scopes})).accessToken; } }
+async function pull(force){ try{ const t=await token();
+    const meta=await (await fetch('https://graph.microsoft.com/v1.0/shares/'+shareId(cfg.url)+'/driveItem?select=name,lastModifiedDateTime,@microsoft.graph.downloadUrl',{headers:{Authorization:'Bearer '+t}})).json();
+    if(meta.error) throw new Error(meta.error.message);
+    if(!force&&lastMod===meta.lastModifiedDateTime){ setSrc('SharePoint ao vivo · '+meta.name+' · sem alterações desde '+new Date(lastMod).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),true); return; }
+    lastMod=meta.lastModifiedDateTime;
+    const buf=await (await fetch(meta['@microsoft.graph.downloadUrl'])).arrayBuffer();
+    load(buf,'SharePoint ao vivo · '+meta.name+' (salvo '+new Date(lastMod).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')',true); msg('Conectado. O painel relê a planilha a cada '+cfg.min+' min.');
+  }catch(e){ msg('Falha ao ler do SharePoint: '+e.message+'. Confira o link, as permissões do aplicativo e se este endereço está cadastrado como URL de redirecionamento.',true); setSrc('SharePoint: erro de conexão',false); } }
+function stopLive(){ if(timer) clearInterval(timer); timer=null; }
+async function connect(){ cfg={id:$('cId').value.trim(),ten:$('cTen').value.trim()||'organizations',url:$('cUrl').value.trim(),min:Math.max(1,+$('cMin').value||2)};
+  if(!cfg.id||!cfg.url){ msg('Preencha o Client ID e o link da planilha.',true); return; }
+  ['cId','cTen','cUrl','cMin'].forEach(id=>LS.set('portal.'+id,$(id).value));
+  try{ if(!window.msal) await loadScript('https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js');
+    msal=new window.msal.PublicClientApplication({auth:{clientId:cfg.id,authority:'https://login.microsoftonline.com/'+cfg.ten,redirectUri:location.origin+location.pathname},cache:{cacheLocation:'localStorage'}});
+    if(msal.initialize) await msal.initialize();
+    msg('Entrando com a conta Microsoft…'); await pull(true); stopLive(); timer=setInterval(()=>pull(false),cfg.min*60000);
+  }catch(e){ msg('Não foi possível conectar: '+e.message+(location.hostname.includes('claude')?' — dentro do Claude a conexão externa é bloqueada; use a versão .html hospedada no endereço da empresa.':''),true); } }
+$('bConnect').addEventListener('click',connect);
+$('bLogout').addEventListener('click',async()=>{ stopLive(); if(msal){ try{ await msal.logoutPopup(); }catch(e){} } msg('Desconectado.'); setSrc('Desconectado do SharePoint',false); });
+$('bRefresh').addEventListener('click',()=>{ if(timer) pull(true); else loadSnapshot(); });
+
+if($('cId').value&&$('cUrl').value&&!location.hostname.includes('claude')) connect(); else loadSnapshot();
+}
+</script>
+</body>
+</html>
